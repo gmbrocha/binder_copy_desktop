@@ -30,13 +30,9 @@ export function useLoadingLayer(id: string, visible: boolean) {
 // Existing busy states join the shared overlay instead of drawing another spinner.
 // Retain the hold through the next paint so newly mounted result images can join it.
 export function LoadingTask() {
-  const clock = useContext(Loading)?.clock;
-  useEffect(() => {
-    const finish = clock?.begin('action');
-    return () => { void paint().then(() => finish?.()); };
-  }, [clock]);
-  return null;
+  return <View style={{alignItems: "center", padding: 12}}><LoadingSpinner /></View>;
 }
+
 export function useLoading() {
   const clock = useContext(Loading)?.clock;
   return React.useCallback(async <T,>(operation: string, fn: () => Promise<T>): Promise<T> => {

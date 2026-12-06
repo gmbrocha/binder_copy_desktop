@@ -27,6 +27,7 @@ export default function SearchControls({
   bootstrap,
   query,
   onQuery,
+  onSearch,
   filters,
   onFilters,
   collection = false,
@@ -37,6 +38,7 @@ export default function SearchControls({
   bootstrap?: Bootstrap;
   query: string;
   onQuery: (query: string) => void;
+  onSearch?: () => void;
   filters: Filters;
   onFilters: (filters: Filters) => void;
   collection?: boolean;
@@ -148,7 +150,7 @@ export default function SearchControls({
           placeholderTextColor={c.muted}
           value={query}
           returnKeyType="search"
-          onSubmitEditing={() => {Keyboard.dismiss();onQuery(query);}}
+          onSubmitEditing={() => {Keyboard.dismiss();onSearch?.();}}
           maxLength={300}
           onChangeText={onQuery}
           style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0 }]}
@@ -156,24 +158,20 @@ export default function SearchControls({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Search"
-          onPress={() => {Keyboard.dismiss();onQuery(query);}}
+          onPress={() => {Keyboard.dismiss();onSearch?.();}}
           style={{ padding: 10 }}
         >
           <Icon name="submit" color={c.accent} />
         </Pressable>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {chip("Read as theme", interpret, "star", busy || !query.trim())}
+      <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+        {chip("Interpret theme", interpret, "star", busy || !query.trim())}
         {chip(
           "Art: " +
             {
               all: "All",
               full: "Full",
-              standard: "Common",
+              standard: "Standard",
               unknown: "Unknown",
             }[filters.art],
           () => setQuick("art"),
@@ -188,7 +186,7 @@ export default function SearchControls({
             () => setQuick("ownership"),
             "down",
           )}
-        {chip("Filters", () => setOpen(true), "filter")}
+        {chip(`Filters (${Object.entries(filters).filter(([key,value]) => key !== "q" && JSON.stringify(value) !== JSON.stringify(emptyFilters()[key as keyof Filters])).length})`, () => setOpen(true), "filter")}
         {(query ||
           JSON.stringify(filters) !== JSON.stringify(emptyFilters())) &&
           chip(
@@ -200,7 +198,7 @@ export default function SearchControls({
             },
             "close",
           )}
-      </ScrollView>
+      </View>
       {status}
       <Modal
         visible={!!quick}
@@ -219,7 +217,7 @@ export default function SearchControls({
             ? [
                 ["all", "All cards"],
                 ["full", "Full art"],
-                ["standard", "Common art"],
+                ["standard", "Standard art"],
                 ["unknown", "Unknown"],
               ]
             : [
@@ -244,7 +242,7 @@ export default function SearchControls({
                 setQuick(null);
               }}
             >
-              <Text style={s.body}>{label}</Text>
+              <Text style={s.body}>{(quick === "art" ? filters.art === value : filters.ownership === value) ? "✓ " : ""}{label}</Text>
             </Pressable>
           ))}
         </View>
@@ -280,7 +278,7 @@ export default function SearchControls({
             options={[
               { value: "all", label: "All cards" },
               { value: "full", label: "Full art" },
-              { value: "standard", label: "Common art" },
+              { value: "standard", label: "Standard art" },
               { value: "unknown", label: "Unknown" },
             ]}
             onChange={(value) => set("art", value as Filters["art"])}

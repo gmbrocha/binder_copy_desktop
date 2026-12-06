@@ -31,6 +31,8 @@ export default function UsagePanel({ api, accountId, blocked }: {
     {offer?.state.distribution === 'unlisted' && <Text style={s.body}>
       {offer.state.unlimitedUsage ? 'No monthly limit' : `${dollars(offer.state.remainingMicroUsd)} of $5 available this month`}
     </Text>}
+    {offer?.state.distribution === 'unlisted' && <Text style={s.body}>Included generation allowance, not a charge or cash balance. It covers theme interpretation and generated artwork. Monthly allowances reset on the first day of each month at 00:00 UTC. Browsing, building grids, colors and exports do not use it.</Text>}
+    {busy && <Text style={s.body}>Loading usage…</Text>}
     {offer?.state.halted && <Text style={s.body}>Generation temporarily unavailable</Text>}
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {!!error && <Action label="Retry" disabled={busy || blocked} onPress={() => { void load(); }} />}

@@ -1,3 +1,5 @@
+import usePageShortcuts from './platform/usePageShortcuts';
+import useUnsavedChanges from './components/useUnsavedChanges';
 import { LoadingTask } from './components/Loading';
 import { useLoading } from './components/Loading';
 import Modal from "./components/DesktopDialog";
@@ -38,7 +40,7 @@ import SettingsPanel from "./features/settings/SettingsPanel";
 import { usePurchaseRecovery } from "./features/billing/usePurchaseRecovery";
 import { DraftJournal } from "./features/build/draftJournal";
 import { authStorage } from "./auth/storage";
-import { newPage, PageSession } from "./features/build/pageSession";
+import { newPage, PageSession, resizePage } from "./features/build/pageSession";
 import {
   propose,
   keepProposal,
@@ -90,12 +92,16 @@ function Button({
 }
 export default function Workbench({
   api,
+  accountId,
+  accountEmail,
   createId,
   desktop = false,
   onSignOut,
   onAccountDeleted,
 }: {
   api: ApiClient;
+  accountId?: string;
+  accountEmail?: string;
   createId: () => string;
   desktop?: boolean;
   onSignOut?: () => Promise<void>;
@@ -127,9 +133,9 @@ export default function Workbench({
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [results, setResults] = useState<Card[]>([]);
   const [total, setTotal] = useState(0);
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState(emptyFilters);
+  const [searchContexts, setSearchContexts] = useState<Record<string, {query: string; filters: ReturnType<typeof emptyFilters>}>>({});
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [searchEpoch, setSearchEpoch] = useState(0);
   const [gridWidth, setGridWidth] = useState(width - 32);
   const [draftReady, setDraftReady] = useState(false);
@@ -145,7 +151,7 @@ export default function Workbench({
   const [picker, setPicker] = useState<"manual" | "favorite" | "surround" | null>(
     null,
   );
-  const [surroundCard, setSurroundCard] = useState<Card | null>(null);
+  const [surroundCardId, setSurroundCardId] = useState<string | null>(null);
   const [replacement, setReplacement] = useState<Replacement | null>(null);
   const [similar, setSimilar] = useState<Card[]>([]);
   const [detail, setDetail] = useState<Card | null>(null);
@@ -154,8 +160,15 @@ export default function Workbench({
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
+  const nameGuard = useUnsavedChanges(nameOpen && nameDraft !== session.page.name, ()=>setNameOpen(false));
+  const childClose = useRef<(() => void) | null>(null);
+  const registerClose = React.useCallback((fn: (() => void) | null) => {childClose.current=fn;},[]);
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
+  const searchScope = themeOpen ? "theme" : picker ?? (tab === "Library" ? "collection" : "catalog");
+  const {query, filters} = searchContexts[searchScope] ?? {query: "", filters: emptyFilters()};
+  const setQuery = (query: string) => setSearchContexts(all=>({...all,[searchScope]:{...(all[searchScope] ?? {filters:emptyFilters()}),query}}));
+  const setFilters = (filters: ReturnType<typeof emptyFilters>) => setSearchContexts(all=>({...all,[searchScope]:{...(all[searchScope] ?? {query:""}),filters}}));
   const [preview, setPreview] = useState(false);
   const [missingOpen, setMissingOpen] = useState(false);
   const busyRef = useRef(false);
@@ -197,9 +210,10 @@ export default function Workbench({
     void api.bootstrap().then(setBootstrap).catch(report);
   }, [api]);
   useEffect(() => {
-    if (!bootstrap) return;
+    const identity = accountId ?? bootstrap?.user.id;
+    if (!identity) return;
     let active = true;
-    const next = new DraftJournal(authStorage, bootstrap.user.id);
+    const next = new DraftJournal(authStorage, identity);
     journal.current = next;
     void next
       .read()
@@ -214,7 +228,7 @@ export default function Workbench({
     return () => {
       active = false;
     };
-  }, [bootstrap?.user.id]);
+  }, [accountId ?? bootstrap?.user.id]);
   useEffect(() => {
     if (!draftReady || recovery || !journal.current || !page.name.trim())
       return;
@@ -258,6 +272,7 @@ export default function Workbench({
     if (!searchActive) return;
     const version = ++searchVersion.current;
     setSearching(true);
+    setSearchError("");
     setResults([]);
     setTotal(0);
     const controller = new AbortController();
@@ -271,7 +286,7 @@ export default function Workbench({
           setTotal(result.total);
         })
         .catch((e) => {
-          if (!controller.signal.aborted) report(e);
+          if (!controller.signal.aborted && version === searchVersion.current) setSearchError(e instanceof Error ? e.message : "Search failed. Try again.");
         })
         .finally(() => {
           if (version === searchVersion.current) setSearching(false);
@@ -334,26 +349,18 @@ export default function Workbench({
     replaceSession(next);
   };
   const resize = (size: Page["size"]) => {
+    if (size === page.size) return;
     const apply = async () => {
-      session.edit((p) => ({
-        ...p,
-        size,
-        backdrop: undefined,
-        backdropMode: "color",
-        slots: Array.from(
-          { length: size * size },
-          (_, i) => p.slots[i] ?? { cardId: null, locked: false },
-        ),
-      }));
+      session.edit(p=>resizePage(p,size));
       setMoveFrom(null);
       setSelected(-1);
     };
     if (
-      size < page.size &&
-      page.slots.slice(size * size).some((slot) => slot.cardId)
+      !!page.backdrop || (size < page.size &&
+      page.slots.slice(size * size).some((slot) => slot.cardId))
     )
       setConfirm({
-        title: "Remove cards outside the smaller page?",
+        title: "Resize this page? Saved artwork and cards outside the new grid will be removed. You can Undo this change.",
         label: "Resize page",
         action: apply,
       });
@@ -417,7 +424,6 @@ export default function Workbench({
     const next = beginReplacement(session.page, target, card);
     setReplacement(next);
     setSimilar([]);
-    setQuery("");
     setPicker("manual");
     const seedCardId =
       session.page.seedCardId ?? session.page.slots[target]?.cardId;
@@ -453,7 +459,7 @@ export default function Workbench({
         source !== fingerprint(session.page) ||
         sessionRef.current !== session
       )
-        throw new Error("Your page changed. Reroll again.");
+        throw new Error("Your page changed. Try finding another card.");
       remember(result.cards);
       const candidate = result.cards.find(
         (card) => card.id === result.slots[target]?.cardId,
@@ -468,7 +474,7 @@ export default function Workbench({
     remember([card]);
     if (picker === "surround") {
       if (!bootstrap?.surroundConfigured || bootstrap.capabilities?.paidApi === false) throw new Error("Art surround is unavailable for this account.");
-      setPicker(null); setSurroundCard(card);
+      setPicker(null); setSurroundCardId(card.id);
     } else if (picker === "favorite")
       await generate(
         { kind: "favorite", card },
@@ -536,12 +542,13 @@ export default function Workbench({
         createId={createId}
         bootstrap={bootstrap}
         query={query}
-        onQuery={setQuery}
+        onQuery={setQuery} onSearch={() => setSearchEpoch(n => n + 1)}
         filters={filters}
         onFilters={setFilters}
         collection={collectionSearch}
         showInterpretIcon={!!picker}
       />
+      {!!searchError && <View><Text accessibilityRole="alert" style={s.error}>{searchError}</Text><Button label="Retry search" onPress={() => setSearchEpoch(n => n + 1)} /></View>}
       {searching ? (
         <LoadingTask />
       ) : !picker ? (
@@ -574,11 +581,11 @@ export default function Workbench({
               {item.setName} · {item.number}
             </Text>
           </Pressable>
-          {picker && <Pressable accessibilityRole="button" accessibilityLabel={`Details for ${item.name}`} onPress={() => setDetail(item)} style={{position: "absolute", right: 0, bottom: 0, width: 32, height: 40, alignItems: "center", justifyContent: "center"}}><Icon name="info" size={18} color={c.muted}/></Pressable>}
+          {picker && <Pressable accessibilityRole="button" accessibilityLabel={`Details for ${item.name}`} onPress={() => setDetail(item)} style={{position: "absolute", right: 0, bottom: 0, width: 44, minHeight: 44, alignItems: "center", justifyContent: "center"}}><Icon name="info" size={18} color={c.muted}/></Pressable>}
           </View>
         )}
         ListEmptyComponent={
-          searching ? null : <Text style={s.muted}>No cards found.</Text>
+          (searching || searchError) ? null : <Text style={s.muted}>No cards found.</Text>
         }
         ListFooterComponent={
           results.length < total ? (
@@ -603,7 +610,7 @@ export default function Workbench({
       selected={interactive ? selected : -1}
       onDragging={interactive ? setDragging : undefined}
       onSelect={
-        interactive && !busy
+        interactive && !busy && !shown.surround
           ? (i) => {
               if (moveFrom !== null) {
                 if (session.page.slots[i].locked) {
@@ -620,7 +627,6 @@ export default function Workbench({
                 !session.page.slots[i].locked &&
                 !busy
               ) {
-                setQuery("");
                 setReplacement(null);
                 setPicker("manual");
               }
@@ -628,7 +634,7 @@ export default function Workbench({
           : undefined
       }
       onLock={
-        interactive && !busy
+        interactive && !busy && !shown.surround
           ? (i) =>
               session.edit((p) => ({
                 ...p,
@@ -639,7 +645,7 @@ export default function Workbench({
           : undefined
       }
       onSwap={
-        interactive && !busy
+        interactive && !busy && !shown.surround
           ? (from, to) => session.edit((p) => swapSlots(p, from, to))
           : undefined
       }
@@ -647,6 +653,7 @@ export default function Workbench({
   );
   const modalStatus = (
     <>
+      {!bootstrap && draftReady && <View><Text style={s.caption}>Working from your local draft. Reconnect to load cards and save changes.</Text><Button label="Reconnect" disabled={busy} onPress={()=>run(async()=>setBootstrap(await api.bootstrap()))}/></View>}
       {busy && <LoadingTask />}
       {!!error && (
         <Pressable
@@ -737,18 +744,16 @@ export default function Workbench({
             icon: "favorite" as IconName,
             action: () => {
               setSourceOptions(false);
-              setQuery("");
-              setPicker("favorite");
+                        setPicker("favorite");
             },
           },
           {
-            label: "A card’s art (bg surround)",
+            label: "Card art surround",
             disabled: !bootstrap?.surroundConfigured || bootstrap?.capabilities?.paidApi === false,
             icon: "droplet" as IconName,
             action: () => {
               setSourceOptions(false);
-              setQuery("");
-              setPicker("surround");
+                        setPicker("surround");
             },
           },
           {
@@ -828,13 +833,13 @@ export default function Workbench({
         icon={page.surround ? "eye" : "shuffle"}
         disabled={busy || (!page.surround && page.slots.every((slot) => slot.locked))}
         onPress={() => {
-          if (page.surround) { const card=cards[page.surround.cardId]; if(card)setSurroundCard(card); }
+          if (page.surround) { setSurroundCardId(page.surround.cardId); }
           else void run(() => generate({ kind: "repeat" }));
         }}
         />
       </View>
     </View>
-  ) : !filled ? (
+  ) : true ? (
     sourceTiles
   ) : null;
   const appearance = (
@@ -888,7 +893,7 @@ export default function Workbench({
       <Text style={s.caption}>{visibleLabel}</Text>
     </Pressable>
   );
-  const slotControls = selected >= 0 && selectedSlot && (
+  const slotControls = !page.surround && selected >= 0 && selectedSlot && (
     <View style={{ gap: 8 }}>
       <View style={s.row}>
         <View style={s.slotNumber}>
@@ -971,14 +976,13 @@ export default function Workbench({
             if (selectedSlot.cardId) startReplacement();
             else {
               setReplacement(null);
-              setQuery("");
-              setPicker("manual");
+                        setPicker("manual");
             }
           },
           selectedSlot.locked,
         )}
         {slotAction(
-          "Reroll",
+          "Find another",
           "shuffle",
           reroll,
           selectedSlot.locked || !selectedSlot.cardId,
@@ -1036,7 +1040,7 @@ export default function Workbench({
         ? "tags"
         : detail
           ? "detail"
-          : surroundCard
+          : surroundCardId
             ? "surround"
           : proposal
             ? "proposal"
@@ -1053,13 +1057,14 @@ export default function Workbench({
                         : settings
                           ? "settings"
                           : null;
+  usePageShortcuts(desktop && !activeDialog && !busy && draftReady && !recovery, ()=>{void run(()=>session.save());}, ()=>session.undo());
   const closeDialog = () => {
     if (busy) return;
-    if (activeDialog === "name") setNameOpen(false);
+    if (activeDialog === "name") nameGuard.request();
     else if (activeDialog === "confirm") setConfirm(null);
-    else if (activeDialog === "tags") setTagsOpen(false);
-    else if (activeDialog === "detail") setDetail(null);
-    else if (activeDialog === "surround") setSurroundCard(null);
+    else if (activeDialog === "tags") childClose.current?.();
+    else if (activeDialog === "detail") childClose.current?.();
+    else if (activeDialog === "surround") setSurroundCardId(null);
     else if (activeDialog === "proposal") setProposal(null);
     else if (activeDialog === "picker") {
       setPicker(null);
@@ -1313,7 +1318,7 @@ export default function Workbench({
                           onPress={() => resize(size)}
                           style={{
                             paddingHorizontal: 10,
-                            minHeight: 40,
+                            minHeight: 44,
                             justifyContent: "center",
                             borderRadius: 6,
                             backgroundColor:
@@ -1331,7 +1336,7 @@ export default function Workbench({
                         </Pressable>
                       ))}
                     </View>
-                    {!!filled && !desktop && (
+                    {!desktop && (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Undo"
@@ -1496,7 +1501,7 @@ export default function Workbench({
           }}
         >
           {slotControls}
-          {selected < 0 && (
+          {(
             <Button
               icon="eye"
               label="Preview"
@@ -1526,8 +1531,10 @@ export default function Workbench({
               ]}
             >
               <Text style={[s.heading, { flex: 1 }]}>Name your page</Text>
-              <Button label="Cancel" plain onPress={() => setNameOpen(false)} />
+              <Button label="Cancel" plain onPress={() => nameGuard.request()} />
             </View>
+            {nameGuard.prompt}
+            {modalStatus}
             <TextInput
               accessibilityLabel="Page name"
               autoFocus
@@ -1575,6 +1582,7 @@ export default function Workbench({
         )}
         {activeDialog === "tags" && (
           <TagManager
+              registerClose={registerClose}
             api={api}
             tags={bootstrap?.tags ?? []}
             onTags={(tags) =>
@@ -1693,7 +1701,7 @@ export default function Workbench({
             )}
           </View>
         )}
-        {activeDialog === "surround" && surroundCard && <CardSurround key={surroundCard.id} api={api} session={session} cards={cards} cardId={surroundCard.id} createId={createId} blocked={busy} onBusy={active=>{busyRef.current=active;setBusy(active);}} onClose={()=>setSurroundCard(null)}/> }
+        {activeDialog === "surround" && surroundCardId && <CardSurround key={surroundCardId} api={api} session={session} cards={cards} cardId={surroundCardId} accountId={accountId ?? bootstrap?.user.id ?? "preview"} createId={createId} blocked={busy} onBusy={active=>{busyRef.current=active;setBusy(active);}} onClose={()=>setSurroundCardId(null)}/> }
         {activeDialog === "proposal" && (
           <View style={s.modal}>
             {modalStatus}
@@ -1819,7 +1827,7 @@ export default function Workbench({
             <Button
               label="Generate from this"
               primary
-              disabled={busy || !theme.trim()}
+              disabled={busy || (!theme.trim() && !filters.themeTags.length)}
               onPress={() =>
                 run(() =>
                   generate(
@@ -1847,8 +1855,9 @@ export default function Workbench({
               </Text>
             </View>
             <ScrollView contentContainerStyle={{ gap: 24, padding: 16 }}>
-              {sheet(page, false, false)}
               {appearance}
+              {page.surround && <Button label="View surround / Print" onPress={()=>setSurroundCardId(page.surround!.cardId)} />}
+              {sheet(page, false, false)}
             </ScrollView>
             <View
               style={[
@@ -1858,7 +1867,7 @@ export default function Workbench({
             >
               <View style={{ flex: 1 }}>
                 <Button
-                  label="Missing list"
+                  label="To collect"
                   disabled={busy}
                   onPress={() => setMissingOpen(true)}
                 />
@@ -1885,6 +1894,7 @@ export default function Workbench({
           <View style={{ flex: 1, backgroundColor: c.background }}>
             {detail && (
               <CardDetails
+                registerClose={registerClose}
                 key={detail.id}
                 api={api}
                 initial={detail}
@@ -1895,14 +1905,16 @@ export default function Workbench({
                   setTab("Build");
                   if (kind === "card-art") {
                     if (!bootstrap?.surroundConfigured || bootstrap.capabilities?.paidApi === false) {setError("Art surround is unavailable for this account.");return;}
-                    remember([card]); setPicker(null); setSurroundCard(card);
+                    remember([card]); setPicker(null); setSurroundCardId(card.id);
                   } else void run(() => generate({ kind, card }));
                 }}
                 onPlace={(card) => {
-                  if (picker) {setDetail(null);void run(() => choose(card));return;}
+                  if (picker === "manual" && replacement) {setDetail(null);void run(() => choose(card));return;}
+                  setPicker(null);
                   const slots = session.page.slots;
                   let target = selected >= 0 && !slots[selected]?.locked ? selected : slots.findIndex(slot => !slot.cardId && !slot.locked);
                   if (target < 0) target = slots.findIndex(slot => !slot.locked);
+                  if (session.page.surround) {setError("Return to grid in Preview before placing other cards.");setDetail(null);setPreview(true);return;}
                   if (target < 0) {setError("Unlock a slot first.");return;}
                   setDetail(null);setTab("Build");setSelected(target);
                   if (slots[target].cardId) startReplacement(card, target);
@@ -1924,6 +1936,7 @@ export default function Workbench({
         {activeDialog === "settings" && (
           <View style={{ flex: 1, backgroundColor: c.background }}>
             <SettingsPanel
+              accountEmail={accountEmail}
               api={api}
               bootstrap={bootstrap}
               onBootstrap={setBootstrap}
@@ -1956,9 +1969,9 @@ export default function Workbench({
                           page.name !== "Untitled page" ||
                           page.slots.some((slot) => slot.cardId))
                       )
-                        await session.save();
-                      await journal.current?.clear();
-                      await onSignOut();
+                        await journal.current?.write(session.page);
+                      closingAccount.current = true;
+                      try { await onSignOut(); } catch(e) { closingAccount.current = false; throw e; }
                     }
                   : undefined
               }
@@ -1983,7 +1996,7 @@ const s = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 16, paddingTop: 24 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   button: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: "row",
@@ -2065,7 +2078,7 @@ const s = StyleSheet.create({
   error: { padding: 12, backgroundColor: c.surface },
   iconButton: {
     width: 40,
-    height: 40,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2131,7 +2144,7 @@ const s = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 6,

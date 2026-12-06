@@ -9,7 +9,7 @@ export async function propose(api: Pick<ApiClient, 'request'>, current: Page, in
   if (input.slots.every(slot => slot.locked)) throw new Error('Unlock a card first.');
   if (inspiration.kind !== 'repeat') {
     input.seedCardId = undefined; input.themeSource = undefined; input.colorInspiration = undefined;
-    input.filters = { ...input.filters, q: '', themeTags: [] };
+    input.filters = { ...input.filters, q: '', themeTags: inspiration.kind === 'theme' ? input.filters.themeTags : [] };
     input.backdrop = undefined; input.backdropMode = 'color'; input.surround = undefined;
   }
   if (inspiration.kind === 'favorite') {
@@ -19,9 +19,9 @@ export async function propose(api: Pick<ApiClient, 'request'>, current: Page, in
     input.slots[target] = { cardId: inspiration.card.id, locked: true };
   } else if (inspiration.kind === 'photo') input.colorInspiration = { source: 'photo', colors: colorsSchema.parse(inspiration.colors) };
   else if (inspiration.kind === 'theme') {
-    if (!inspiration.query.trim() || inspiration.query.length > 300) throw new Error('Enter a theme of up to 300 characters.');
-    input.themeSource = inspiration.query.trim();
-    input.filters = { ...input.filters, q: input.themeSource, mode: 'visual' };
+    if ((!inspiration.query.trim() && !input.filters.themeTags.length) || inspiration.query.length > 300) throw new Error('Enter a theme of up to 300 characters.');
+    input.themeSource = inspiration.query.trim() || 'Selected themes';
+    input.filters = { ...input.filters, q: inspiration.query.trim(), mode: 'visual' };
   }
   const result = await api.request<{ slots: Page['slots']; cards: Card[]; palette?: Page['palette']; note?: string }>(input.colorInspiration ? '/colors/generate' : '/generate', 'POST', {
     slots: input.slots, filters: input.filters,

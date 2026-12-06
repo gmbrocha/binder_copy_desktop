@@ -90,3 +90,7 @@ Owner requested a fresh invitation for Sagar. His prior team invitation was expi
 ## October 11, 2026 — owner generation exemption
 
 Owner requests no app-level monthly spending cap for his own verified account. He was already an active founder admin; Collector is merely the fallback display name. Backend 7a68cc3 and the exact-identity operator setting now provide unlimited usage to the owner, while Sagar remains authorized for the same exemption after verified onboarding. Other members retain USD 5/person/UTC-month. Retain immutable costs/reservations and abnormal-price safety stops. No native rebuild or legal-link relocation requested.
+
+## December 6 — UX repair and platform parity
+
+The owner authorized the UX audit remediation and TestFlight delivery for iPhone and macOS, explicitly confirming Mac parity. Selecting a card does not start paid surround generation. Requests retain account-bound recovery IDs; closing a view does not cancel server processing. Surround layout edits require an explicit return to grid or confirmed resize. Saved surround PDFs are supported on both platforms, using a blank-center US Letter preview and the same 63 × 88 mm geometry. Existing server authorization, allowances and private-data boundaries are unchanged.

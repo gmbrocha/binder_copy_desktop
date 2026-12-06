@@ -1,3 +1,4 @@
+import {appVersion} from '../../platform/appVersion';
 import { LoadingTask } from '../../components/Loading';
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -12,6 +13,7 @@ import { colors as c, type as t } from "../../design/tokens";
 import UsagePanel from "../billing/UsagePanel";
 export default function SettingsPanel({
   api,
+  accountEmail,
   bootstrap,
   onBootstrap,
   onClose,
@@ -20,6 +22,7 @@ export default function SettingsPanel({
   blocked,
 }: {
   api: ApiClient;
+  accountEmail?: string;
   bootstrap?: Bootstrap;
   onBootstrap: (data: Bootstrap) => void;
   onClose: () => void;
@@ -79,7 +82,11 @@ export default function SettingsPanel({
         </Text>
       )}
       <View style={s.panel}>
-        <Text style={s.heading}>{bootstrap?.user.name}</Text>
+        <Text style={s.heading}>{bootstrap?.user.name ?? "Account"}</Text>
+        {!!accountEmail && <Text selectable style={s.body}>{accountEmail}</Text>}
+        <Text style={s.caption}>BinderCopy {appVersion} · TestFlight</Text>
+        <Text style={s.body}>For help or feedback, open TestFlight → BinderCopy → Send Beta Feedback. Include the app version and what happened.</Text>
+        <Text style={s.caption}>Sign out removes this device’s sign-in. Any unsaved page stays securely stored for this account on this device.</Text>
         {onSignOut && (
           <Action
             label="Sign out"
@@ -136,7 +143,7 @@ export default function SettingsPanel({
           <Text style={s.heading}>Independent collection tool</Text>
           <Text style={s.body}>BinderCopy is a free, independent tool for visualizing and organizing personal card collections. Card names and reference images identify the cards in your collection. Card artwork and trademarks belong to their respective owners.</Text>
           <Text style={s.body}>BinderCopy is not affiliated with, endorsed by or sponsored by The Pokémon Company, Nintendo, Creatures or GAME FREAK. Catalog data and reference images are provided through TCGdex.</Text>
-          <Text style={s.body}>Background artwork is generated at your request. BinderCopy does not sell card artwork or generated backgrounds, and does not offer file exports or downloads. Pages and collections are managed inside the app.</Text>
+          <Text style={s.body}>Background artwork is generated at your request. BinderCopy does not sell card artwork or generated backgrounds, and allows saved card surrounds to be exported as a US Letter PDF with a blank center. Other pages and collections are managed inside the app.</Text>
         </>}
       </View>
       {onDeleteAccount && bootstrap?.capabilities?.deleteAccount && <View style={s.panel}>

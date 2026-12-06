@@ -4,7 +4,16 @@ export function createNativeAuth(url: string, publishableKey: string, storage: S
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
     throw new Error('Sign-in configuration is unavailable.');
   }
-  const client = createClient(url, publishableKey, { global: { fetch: transport }, auth: {
+  const client = createClient(url, publishableKey, { global: { fetch: async (input, init) => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const signal = init?.signal;
+    if(signal?.aborted) abort();
+    signal?.addEventListener('abort',abort);
+    const timer = setTimeout(abort, 20_000);
+    try { return await transport(input,{...init,signal:controller.signal}); }
+    finally { clearTimeout(timer); signal?.removeEventListener('abort',abort); }
+  } }, auth: {
     storage, storageKey: 'bindercopy.session', persistSession: true,
     autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce',
   }});
@@ -37,7 +46,9 @@ export function createNativeAuth(url: string, publishableKey: string, storage: S
     },
     async signOut() {
       const { error } = await client.auth.signOut({ scope: 'local' });
-      if (error) throw error;
+      // The provider clears local storage even if remote revocation fails.
+      // A retained session or secure-storage failure must still be reported.
+      if (error && await storage.getItem('bindercopy.session')) throw error;
     },
   };
 }

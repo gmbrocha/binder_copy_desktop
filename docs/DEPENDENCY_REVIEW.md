@@ -27,3 +27,7 @@ Registry and GitHub advisory checks confirm no patched release for braces 3.0.3,
 Mac CLI and platform-iOS tooling now both pin 20.2.0, resolving fast-xml-parser 5.11.2 instead of affected 4.5.7. Typecheck/tests and the next native build verify compatibility. This is not a zero-advisory claim: final production-dependency reports contain 27 inherited findings on iPhone and 32 on Mac, with no critical finding. Backend production dependencies report zero.
 
 Additional sources: https://github.com/advisories/GHSA-gh4j-gqv2-49f6 and https://github.com/advisories/GHSA-hp3w-g68c-fv3c. Local evidence: .local/audit-dependencies.json; Mac post-update .local/audit-dependencies-after.json. Keep Metro loopback-only and signing workflows restricted to main.
+
+## December 6 — compatible patch refresh
+
+Applied npm audit fix without force or major runtime changes, then verified clean npm ci. The high/critical advisories in cross-spawn, node-forge, ws and zod are resolved. Remaining moderate advisories are in development-time glob/minimatch chains pinned by Expo/React Native. npm suggests downgrading the native frameworks as its forced fix; that is not a compatible remedy. No user-provided glob or ignore expression is evaluated by these build tools; native application bundles do not ship the CLI. Retain the findings for the next supported framework upgrade and validate native archives after these lockfile patches.

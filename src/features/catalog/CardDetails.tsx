@@ -1,3 +1,4 @@
+import useUnsavedChanges, {type RegisterClose} from '../../components/useUnsavedChanges';
 import { LoadingTask } from '../../components/Loading';
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -32,6 +33,7 @@ export default function CardDetails({
   canCurate,
   onUpdate,
   onClose,
+  registerClose,
   onBuild,
   onPlace,
 }: {
@@ -41,6 +43,7 @@ export default function CardDetails({
   canCurate: boolean;
   onUpdate: (card: Card) => void;
   onClose: () => void;
+  registerClose?: RegisterClose;
   onPlace?: (card: Card) => void;
   onBuild?: (kind: "favorite" | "card-art", card: Card) => void;
 }) {
@@ -57,6 +60,7 @@ export default function CardDetails({
   const [prices, setPrices] = useState<CardPrices>();
   const [history, setHistory] = useState<History>();
   const [ready, setReady] = useState(false);
+  const guard = useUnsavedChanges(editing && (JSON.stringify(draft) !== JSON.stringify(card.tags) || art !== card.art), onClose, registerClose);
   const path = "/cards/" + encodeURIComponent(card.id);
   const update = (next: Card) => {
     setCard(next);
@@ -136,8 +140,9 @@ export default function CardDetails({
           <Text accessibilityLabel={editing ? "Edit tags" : "Card details"} style={s.heading}>{editing ? "Edit tags" : card.name}</Text>
           <Text style={s.caption}>{card.setName} · {card.number}</Text>
         </View>
-        <Action label="Done" disabled={busy} onPress={onClose} />
+        <Action label={editing ? "Cancel" : "Done"} disabled={busy} onPress={()=>guard.request(editing ? ()=>setEditing(false) : onClose)} />
       </View>
+      {guard.prompt}
       {busy && <LoadingTask />}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
@@ -174,7 +179,7 @@ export default function CardDetails({
           {rowAction(prices ? "Refresh prices" : "Check prices", "tag", () => run(async () => setPrices(await api.request<CardPrices>(path + "/prices"))))}
           {onBuild && <>
             {rowAction("Build around this card", "favorite", () => onBuild("favorite", card))}
-            {rowAction("Start from this card’s art (bg surround)", "droplet", () => onBuild("card-art", card))}
+            {rowAction("Create card art surround", "droplet", () => onBuild("card-art", card))}
           </>}
           {canCurate && rowAction("Edit tags", "tag", () => {setDraft(card.tags);setArt(card.art);setEditing(true);})}
           {prices && (
@@ -235,7 +240,7 @@ export default function CardDetails({
                 label={
                   {
                     full: "Full art",
-                    standard: "Common art",
+                    standard: "Standard art",
                     unknown: "Unknown",
                   }[value]
                 }

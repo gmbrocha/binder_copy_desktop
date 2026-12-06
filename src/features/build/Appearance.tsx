@@ -49,6 +49,7 @@ export default function Appearance({
   const [attempt, setAttempt] = useState<BackgroundAttempt | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [removeArt, setRemoveArt] = useState(false);
   const pending = useRef(false);
   const page = session.page;
   const hasCards = page.slots.some((slot) => slot.cardId);
@@ -125,7 +126,9 @@ export default function Appearance({
       : null;
   return (
     <View style={{ gap: 16 }}>
-      {page.surround && button('Return to grid',()=>session.edit(p=>({...p,surround:undefined,backdrop:undefined,backdropMode:'color'})))}
+      {page.surround && <Text style={s.caption}>Surround mode uses a 3 × 3 page with one center card. Return to grid to edit other slots.</Text>}
+      {page.surround && button('Return to grid',()=>setRemoveArt(true))}
+      {removeArt && <View style={{gap: 8}}><Text style={s.caption}>Remove the saved artwork and return to a color grid? You can Undo this change.</Text>{button('Cancel',()=>setRemoveArt(false))}{button('Remove artwork',()=>{session.edit(p=>({...p,surround:undefined,backdrop:undefined,backdropMode:'color'}));setRemoveArt(false);})}</View>}
       <View style={s.row}>
         <Text style={[s.heading, { flex: 1 }]}>Backdrop</Text>
         {(canGenerate || page.backdrop) && (
@@ -168,7 +171,7 @@ export default function Appearance({
       <View style={s.row}>
         <Text style={[s.caption, { flex: 1 }]}>
           {mode === "art"
-            ? "Palette the art is painted in"
+            ? "Palette for the next generated backdrop; saved artwork stays unchanged"
             : "Solid page color"}
         </Text>
         <Pressable
@@ -176,7 +179,7 @@ export default function Appearance({
           accessibilityLabel="Match my cards"
           disabled={busy || blocked || !hasCards}
           onPress={suggest}
-          style={{ minHeight: 40, justifyContent: "center" }}
+          style={{ minHeight: 44, justifyContent: "center" }}
         >
           <Text style={[s.caption, { color: c.accent }]}>Match my cards</Text>
         </Pressable>
@@ -193,7 +196,7 @@ export default function Appearance({
             accessibilityState={{ checked: !page.customColor && (page.palette ?? "forge") === id }}
             disabled={busy || blocked}
             onPress={() =>
-              session.edit((p) => ({ ...p, palette: id as Page["palette"], customColor: undefined, backdropMode: "color" }))
+              session.edit((p) => ({ ...p, palette: id as Page["palette"], customColor: undefined }))
             }
             style={{
               flex: 1,
@@ -220,7 +223,7 @@ export default function Appearance({
                 },
               ]}
             >
-              {palette.label}
+              {!page.customColor && (page.palette ?? "forge") === id ? "✓ " : ""}{palette.label}
             </Text>
           </Pressable>
         ))}
@@ -242,13 +245,7 @@ export default function Appearance({
               accessibilityRole="button"
               accessibilityLabel="Remove art backdrop"
               disabled={busy || blocked}
-              onPress={() =>
-                session.edit((p) => ({
-                  ...p,
-                  backdrop: undefined,
-                  backdropMode: "color",
-                }))
-              }
+              onPress={() => setRemoveArt(true)}
               style={{ padding: 10 }}
             >
               <Icon name="trash" />
@@ -378,7 +375,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 6,
   },

@@ -44,21 +44,23 @@ export default function PagesLibrary({
   const [pages, setPages] = useState<Page[]>([]);
   const [selected, setSelected] = useState<Page | null>(null);
   const [name, setName] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"default" | "name" | "cards">("default");
+  const [discard, setDiscard] = useState(false);
+  const close = () => { if (name !== selected?.name) setDiscard(true); else setSelected(null); };
+  const visiblePages = pages.filter(p => p.name.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "cards" ? b.slots.filter(s=>s.cardId).length - a.slots.filter(s=>s.cardId).length : 0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState("");
   const load = async () => {
-    await session.settle();
     const result = await api.pages();
     setPages(result.pages);
   };
   useEffect(() => {
     let active = true;
     setBusy(true);
-    void session
-      .settle()
-      .then(() => api.pages())
+    void api.pages()
       .then((result) => {
         if (active) setPages(result.pages);
       })
@@ -79,7 +81,7 @@ export default function PagesLibrary({
     setBusy(true);
     setError("");
     try {
-      await withLoading("library", fn);
+      await fn();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update pages.");
     } finally {
@@ -156,6 +158,9 @@ export default function PagesLibrary({
       style={{ flex: 1, gap: 12 }}
       onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
     >
+      <TextInput accessibilityLabel="Search saved pages" placeholder="Search saved pages" placeholderTextColor={c.muted} value={search} onChangeText={setSearch} style={s.input} />
+      <View style={[s.row, {flexWrap: "wrap"}]}>{(["default", "name", "cards"] as const).map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{checked: sort === value}} onPress={() => setSort(value)} style={s.button}><Text style={s.label}>{sort === value ? "✓ " : ""}{value === "default" ? "Saved order" : value === "name" ? "Name" : "Card count"}</Text></Pressable>)}</View>
+      {session.error && <Text style={s.body}>Your current page has unsaved changes. Saved pages are still available; return to Build to retry saving or save a copy.</Text>}
       {status}
       {!!error && !selected && button("Reload pages", () => run(load))}
       <ScrollView
@@ -166,10 +171,10 @@ export default function PagesLibrary({
           flexWrap: "wrap",
         }}
       >
-        {!busy && !pages.length && (
-          <Text style={s.body}>No saved pages yet.</Text>
+        {!busy && !error && !visiblePages.length && (
+          <Text style={s.body}>{search ? "No pages match this search." : "No saved pages yet."}</Text>
         )}
-        {pages.map((page) => (
+        {visiblePages.map((page) => (
           <View
             key={page.id}
             style={{
@@ -194,7 +199,7 @@ export default function PagesLibrary({
                 </Text>
                 <Text style={{ ...t.caption, color: c.secondary }}>
                   {page.size} × {page.size} ·{" "}
-                  {page.slots.filter((slot) => slot.cardId).length} cards
+                  {page.slots.filter((slot) => slot.cardId).length} cards · {page.id.slice(-6)}
                 </Text>
               </View>
             </Pressable>
@@ -204,6 +209,7 @@ export default function PagesLibrary({
               disabled={busy}
               onPress={() => {
                 setSelected(page);
+                setDiscard(false);
                 setName(page.name);
                 setConfirmDelete(false);
                 setError("");
@@ -212,8 +218,8 @@ export default function PagesLibrary({
                 position: "absolute",
                 right: 0,
                 bottom: 16,
-                width: 32,
-                height: 40,
+                width: 44,
+                minHeight: 44,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -228,7 +234,7 @@ export default function PagesLibrary({
         presentationStyle="pageSheet"
         animationType="slide"
         onRequestClose={() => {
-          if (!busy) setSelected(null);
+          if (!busy) close();
         }}
       >
         <View style={s.modal}>
@@ -255,10 +261,11 @@ export default function PagesLibrary({
               />
               <View style={s.row}>
                 {button("Save name", rename, !name.trim())}
-                {button("Duplicate", duplicate)}
+                {button("Duplicate", duplicate, name !== selected?.name)}
                 {button("Delete", () => setConfirmDelete(true))}
               </View>
-              {button("Done", () => setSelected(null))}
+              {button("Cancel", close)}
+              {discard && <View><Text style={s.body}>Discard the unsaved name?</Text>{button("Keep editing", () => setDiscard(false))}{button("Discard name", () => { setDiscard(false); setSelected(null); })}</View>}
               {!!error &&
                 button("Reload pages", () =>
                   run(async () => {

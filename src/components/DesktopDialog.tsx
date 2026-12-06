@@ -41,14 +41,16 @@ export default function DesktopDialog({ visible = true, children, onRequestClose
   if (!registry) throw new Error('Desktop dialogs require DesktopDialogHost.');
   const id = useId();
   const wasVisible = useRef(false);
+  const previousFocus = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null);
   useLayoutEffect(() => {
     if (visible) {
       if (!wasVisible.current) {
-        TextInput.State.currentlyFocusedInput()?.blur();
+        previousFocus.current = TextInput.State.currentlyFocusedInput();
+        previousFocus.current?.blur();
         onShow?.({} as never);
       }
       registry.update({ id, content: children, close: onRequestClose, compact });
-    } else registry.remove(id);
+    } else {registry.remove(id); if(wasVisible.current) previousFocus.current?.focus();}
     wasVisible.current = visible;
   }, [registry, id, visible, children, onRequestClose, onShow, compact]);
   useLayoutEffect(() => () => registry.remove(id), [registry, id]);

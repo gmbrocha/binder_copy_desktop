@@ -7,6 +7,8 @@ const cards = storeScreenshots ? JSON.parse(fs.readFileSync(new URL('./fixtures/
 const contrastImage = fs.readFileSync(new URL('./fixtures/contrast.png', import.meta.url));
 const contrastPage = { id: '11111111-1111-4111-8111-111111111111', name: 'Contrast test', size: 2, revision: 1, palette: 'ocean', backdropMode: 'art', filters: { q: '', tags: [], themeTags: [], art: 'all', ownership: 'all' }, slots: cards.slice(0,4).map(c => ({cardId:c.id,locked:false})), backdrop: { kind:'generated',assetId:'22222222-2222-4222-8222-222222222222',sourceHash:'a'.repeat(64),layoutVersion:1 } };
 const surroundUI=process.env.BINDERCOPY_SURROUND_UI==='1';
+const surroundImage=fs.readFileSync(new URL('./fixtures/surround.png',import.meta.url));
+const surroundBackdrop={...contrastPage.backdrop,assetId:'33333333-3333-4333-8333-333333333333'};
 let surroundJob=null, surroundPolls=0;
 const pages = new Map(storeScreenshots ? [] : [[contrastPage.id,contrastPage]]);
 const server = http.createServer(async (req, res) => {
@@ -17,9 +19,9 @@ const server = http.createServer(async (req, res) => {
     let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 100000) throw new Error('Oversized fixture request'); }
     const body = raw ? JSON.parse(raw) : {};
     if (surroundUI && pathname === '/api/surrounds') { if(req.method==='POST'){ if(!surroundJob || surroundJob.id!==body.requestId){surroundJob={id:body.requestId,cardId:body.cardId,status:'running',stage:'analysis',currentPipeline:true};surroundPolls=0;} return send(surroundJob,202);} return send({job:surroundJob}); }
-    if(surroundUI && pathname.startsWith('/api/surrounds/')){surroundPolls++;surroundJob={...surroundJob,stage:['analysis','near','wide','inner','ring','top','bottom','reconcile'][Math.min(surroundPolls,7)]};if(surroundPolls>=8)surroundJob={...surroundJob,status:'complete',backdrop:contrastPage.backdrop};return send(surroundJob);}
+    if(surroundUI && pathname.startsWith('/api/surrounds/')){surroundPolls++;surroundJob={...surroundJob,stage:['analysis','near','wide','inner','ring','top','bottom','reconcile'][Math.min(surroundPolls,7)]};if(surroundPolls>=8)surroundJob={...surroundJob,status:'complete',backdrop:surroundBackdrop};return send(surroundJob);}
     if (pathname === '/api/page-overlays') return send({title:'cream',logo:'dark'});
-    if (pathname.startsWith('/api/backdrops/')) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(contrastImage); }
+    if (pathname.startsWith('/api/backdrops/')) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(pathname.endsWith(surroundBackdrop.assetId)?surroundImage:contrastImage); }
     if (pathname === '/api/health') return send({ ok: true });
     if (pathname === '/api/billing') return send({ state: { tier: 'complimentary', distribution: 'unlisted', unlimitedUsage: false, environment: null, expiresAt: null, needsRefresh: false, period: '2026-10', allowanceMicroUsd: 5000000, committedMicroUsd: 0, remainingMicroUsd: 5000000, halted: false, paidApi: false }, productIds: [], purchasingAvailable: false });
     if (pathname === '/api/export/png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(art); }

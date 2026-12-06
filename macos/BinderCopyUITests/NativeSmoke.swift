@@ -7,7 +7,7 @@ final class NativeSmoke: XCTestCase {
     app.launch()
     XCTAssertTrue(app.buttons["New"].waitForExistence(timeout: 90), app.debugDescription)
     app.buttons["New"].click()
-    let entry = app.buttons["A card’s art (bg surround)"]
+    let entry = app.buttons["Card art surround"]
     XCTAssertTrue(entry.waitForExistence(timeout: 20), app.debugDescription)
     XCTAssertFalse(app.buttons["A card’s colors"].exists)
     entry.click()
@@ -17,7 +17,14 @@ final class NativeSmoke: XCTestCase {
     XCTAssertTrue(app.windows.firstMatch.frame.intersects(card.frame), app.debugDescription)
     print("Surround card frame: \(card.frame)")
     card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).click()
-    capture("Surround after card selection", in: app)
+    XCTAssertTrue(app.buttons["Generate surround"].waitForExistence(timeout: 15), app.debugDescription)
+    XCTAssertFalse(app.buttons["Keep this page"].exists)
+    app.buttons["Generate surround"].click()
+    capture("Surround after explicit generation", in: app)
+    app.buttons["Close"].click()
+    entry.click()
+    XCTAssertTrue(card.waitForExistence(timeout: 15))
+    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).click()
     let keep = app.buttons["Keep this page"]
     XCTAssertTrue(keep.waitForExistence(timeout: 60), app.debugDescription)
     let ready = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: keep)
@@ -30,6 +37,14 @@ final class NativeSmoke: XCTestCase {
     XCTAssertTrue(app.buttons["View surround"].waitForExistence(timeout: 10), app.debugDescription)
     app.buttons["View surround"].click()
     XCTAssertTrue(app.buttons["Keep this page"].waitForExistence(timeout: 30), app.debugDescription)
+    XCTAssertTrue(app.buttons["Print saved surround"].waitForExistence(timeout: 15))
+    app.buttons["Print saved surround"].click()
+    capture("Letter print preview with blank center", in: app)
+    XCTAssertTrue(app.buttons["Export Letter PDF"].waitForExistence(timeout: 15))
+    app.buttons["Export Letter PDF"].click()
+    XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 20), app.debugDescription)
+    capture("Native PDF save dialog", in: app)
+    app.buttons["Cancel"].click()
     app.buttons["Close"].click()
   }
   override func tearDown() {
@@ -102,7 +117,7 @@ final class NativeSmoke: XCTestCase {
     capture("Card details", in: app)
     app.buttons["Done"].click()
     waitUntilGone(app.buttons["Add to collection"], in: app)
-    app.buttons["Filters"].click()
+    app.buttons["Filters (0)"].click()
     XCTAssertTrue(app.buttons["Reset"].waitForExistence(timeout: 10), app.debugDescription)
     capture("Card filters", in: app)
     app.buttons["Done"].click()

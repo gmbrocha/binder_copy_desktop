@@ -65,3 +65,9 @@ export class PageSession {
     }
   }
 }
+
+/** Same-size selection must never discard saved artwork or create an undo entry. */
+export function resizePage(page: Page, size: Page['size']): Page {
+  if(size === page.size) return page;
+  return {...page,size,surround:undefined,backdrop:undefined,backdropMode:'color',slots:Array.from({length:size*size},(_,i)=>page.slots[i]??{cardId:null,locked:false})};
+}
