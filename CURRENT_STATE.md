@@ -1,22 +1,22 @@
 # Current state: BinderCopy macOS
 
 ## Objective
-Complete the December UX audit fixes on both native clients and deliver verified TestFlight builds. App Store submission and backend policy changes are outside this task.
+Completed the December UX audit repairs and verified internal TestFlight delivery for iPhone and macOS. Both platforms serve version 1.1.0 (16).
 
 ## Verified state
-Source started from current remote main in an isolated worktree. Existing original working copies remain untouched. Initial regressions passed (37 iPhone / 38 Mac), including artwork-preserving resize, theme tags, durable request identity, auth feedback and offline sign-out. Both typechecks passed after correcting selected-color JSX. Contract/domain hashes remain unchanged.
+macOS signed archive 47713469863 passed at source 6846e98ae0c75842d5c72867bbcf0d3b6ec61f74. Package identity/version, distribution signing profile, entitlements and release content were verified. Apple processing is VALID, beta state is IN_BETA_TESTING, and membership in the existing internal group is confirmed. Release notes were verified; older builds remain associated. Availability checked 2026-12-06T23:22:34.025Z.
 
 ## Active work
-Final Mac print preview/save validation passed at fdaeabb in run 47711160604. General native workspace, photo/preview and contrast suites passed in 47707469151. Actual native PDF was rendered and checked: Letter size, four correctly oriented border strips, blank center, no center-card pixels. The proportional preview screenshot is correct. CFBundleName is corrected to BinderCopy (XML checked) and will be verified in the signed archive; application runtime is unchanged from the passing print test. iPhone 1.1.0 (16) is already available internally. Dependency patches removed high/critical findings; remaining moderate build-tool advisories are documented in docs/DEPENDENCY_REVIEW.md.
+No implementation or release work remains for this UX delivery. See docs/UX_RELEASE_2026-12-06.md for issue closure and exact native evidence. Original working copies are untouched, and shared contract/domain hashes are unchanged. No backend runtime deployment was required.
 
 ## Blockers
-No new native build or TestFlight availability has been established. Physical-device VoiceOver/larger-text and actual printer measurements remain separate acceptance checks.
+No internal TestFlight release blocker. Physical-device VoiceOver/largest-text acceptance and actual printed measurements are not performed by CI. The original sign-in incident's exact sequence remains unconfirmed. Moderate build-tool dependency advisories and the future Apple SDK deadline are recorded maintenance items.
 
 ## Next actions
-Create signed universal Mac build 16, verify its package and displayed bundle name, upload and confirm internal TestFlight availability. Finish shared completion records.
+Use TestFlight 1.1.0 (16) on both devices. Collect physical acceptance feedback, measure a 100% scale print before cutting, and revisit the original sign-in sequence when available. No public App Store submission or infrastructure retirement is scheduled by this task.
 
 ## Verification
-Source tests now pass: iPhone 40, Mac 41. Clean npm ci, typecheck, all tests (37 iPhone / 38 Mac), documentation and client-boundary checks passed after the dependency refresh. Synthetic print geometry excludes the center image from exported streams. No paid generation or live user content is used in tests.
+Clean install, typecheck, 41 regression tests, documentation and client-boundary checks passed. Native workspace/photo/preview checks and targeted surround recovery/export checks passed, with per-suite provenance in the release record. Both exported PDFs were parsed, rendered and visually reviewed. Tests used synthetic fixtures and no paid generation. The Mac archive includes both Apple Silicon and Intel architectures.
 
 ## Last checkpoint
-December 6 implementation checkpoint. First native iPhone surround run exposed a disabled-start race: the view mounted while card selection was still settling and never retried its initial recovery check. The effect now waits for that operation to finish. iPhone native controls and photo/share suites passed; parity capture was blocked by a test YAML escape, now fixed. Mac native compilation passed. The second iPhone run passed controls/photo/share; its parity script scrolled away from the Ocean control. The first Mac interaction evidence reached photo preview but still looked for the former Missing list label. Both test defects are corrected. Mac workspace, photo/preview and overlay suites passed on the current runtime. Surround recovery and the native Save panel worked; an ambiguous Cancel selector matched both the panel and Touch Bar. The corrected test scopes the panel and verifies saving a real PDF. Screenshot review also caught a macOS percentage/aspectRatio sizing issue in the Letter preview; explicit bounded dimensions correct it. Targeted native print validation is pending. Auth resend ticking also stops after sign-in to avoid idle workspace rerenders.
+December 6: both version 1.1.0 (16) builds are available to the existing internal TestFlight group. Final documentation records completed work, signed-package evidence, native test limitations and remaining physical acceptance separately. This checkpoint changes documentation only; release binaries retain the source identities above.

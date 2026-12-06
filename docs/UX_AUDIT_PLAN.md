@@ -25,8 +25,8 @@ Scope: iPhone and macOS. Preserve private data, server authorization, immutable 
 
 ## 4. Verification and delivery
 - [x] Regression tests, typechecks, docs/boundary checks on both clients.
-- [ ] Native interaction suites and reviewed screenshots using synthetic data.
-- [ ] Signed archives, package verification, Apple processing and internal TestFlight assignment.
-- [ ] Record physical-device/VoiceOver/printer checks separately; never infer them from CI.
+- [x] Native interaction suites and reviewed screenshots using synthetic data.
+- [x] Signed archives, package verification, Apple processing and internal TestFlight assignment.
+- [x] Record physical-device/VoiceOver/printer checks separately; never infer them from CI.
 
-Status: source implementation and clean-install checks passed on both clients. Native validation and TestFlight delivery remain pending. The checkmarks above identify implemented changes, not physical-device acceptance.
+Status: implementation, native interaction review and both internal TestFlight releases are complete at 1.1.0 (16). Physical-device/VoiceOver/printer acceptance remains separate and has not been performed. The final checkbox records this distinction, not a physical test pass. See [release evidence and issue closure](UX_RELEASE_2026-12-06.md).
