@@ -10,7 +10,7 @@ export default function AuthGate({ auth, children }: { auth: NativeAuth; childre
   const [email, setEmail] = useState('');
   const [accountEmail, setAccountEmail] = useState<string>();
   const [now, setNow] = useState(Date.now());
-  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(timer);},[]);
+  useEffect(()=>{if(identity)return;const timer=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(timer);},[identity]);
   const [sentTo, setSentTo] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');

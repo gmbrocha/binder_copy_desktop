@@ -187,9 +187,9 @@ final class NativeSmoke: XCTestCase {
     capture("Free custom background color", in: app)
 
     app.buttons["Preview"].click()
-    XCTAssertTrue(app.buttons["Missing list"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["To collect"].waitForExistence(timeout: 15))
     XCTAssertFalse(app.buttons["Download image"].exists)
-    app.buttons["Missing list"].click()
+    app.buttons["To collect"].click()
     XCTAssertFalse(app.buttons["Export CSV"].exists)
     capture("In-app preview and missing list", in: app)
   }
