@@ -55,6 +55,9 @@ jobs:
         if: inputs.suite == 'surround' || inputs.suite == 'ux'
         run: |
           test "$(grep -c '^POST /api/surrounds$' fixture.log)" = 1
+          mkdir -p evidence
+          test -s /tmp/BinderCopy-surround-cut-lines.pdf
+          cp /tmp/BinderCopy-surround-cut-lines.pdf evidence/native-surround-cut-lines.pdf
       - name: Export native evidence
         if: always()
         run: |
