@@ -24,6 +24,8 @@ export type Bootstrap = {
   } | null;
   visual: { indexed: number };
 };
+/** Existing /pages response metadata, separate from the editable Page contract. */
+export type SavedPage = Page & {updatedAt?: string};
 export type Search = {
   cards: Card[];
   ids: string[];
@@ -112,7 +114,7 @@ export class ApiClient {
     );
   }
   pages() {
-    return this.request<{ pages: Page[] }>("/pages");
+    return this.request<{ pages: SavedPage[] }>("/pages");
   }
   save(page: Page) {
     return this.request<Page>("/pages/" + page.id, "PUT", page);

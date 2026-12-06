@@ -170,7 +170,7 @@ export default function PageSheet({
       {contrast.ready && page.backdropMode === undefined && !page.backdrop && !page.customColor && (
         <CraftedBackground key={contrast.key} palette={page.palette} visible={contrast.visible} onLoad={contrast.onLoad} onError={contrast.onError} />
       )}
-      {contrast.failed && <Text style={{ position: "absolute", bottom: 4, right: 8, color: "#fff", backgroundColor: "#000b", fontSize: 11 }}>Background unavailable</Text>}
+      {contrast.failed && <Pressable accessibilityRole="button" accessibilityLabel="Retry background" onPress={event=>{event.stopPropagation();contrast.retry();}} style={{position:"absolute",bottom:4,right:8,zIndex:20,minHeight:44,padding:10,justifyContent:"center",backgroundColor:"#000b"}}><Text style={{color:"#fff",fontSize:12}}>Background unavailable · Retry</Text></Pressable>}
       {!page.surround && <Text
         testID={`page-title-${contrast.overlays.title}`}
         numberOfLines={1}

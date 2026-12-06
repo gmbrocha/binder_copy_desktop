@@ -24,7 +24,9 @@ export class PageSession {
   /** A Library row can predate an in-flight autosave. Never reopen its older snapshot. */
   async prepareOpen(shown: Page): Promise<Page> {
     await this.settle();
-    return clone(shown.id === this.page.id && this.page.revision >= shown.revision ? this.page : shown);
+    const latest = shown.id === this.page.id && this.page.revision >= shown.revision ? this.page : shown;
+    const {updatedAt: _listMetadata, ...editable} = latest as Page & {updatedAt?:string};
+    return clone(editable);
   }
   edit(update: (page: Page) => Page) {
     const next = update(clone(this.page));

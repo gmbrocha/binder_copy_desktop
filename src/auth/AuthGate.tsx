@@ -1,7 +1,7 @@
 import {authErrorMessage} from './authErrors';
 import { LoadingTask } from '../components/Loading';
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, ScrollView, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeAuth } from './nativeAuth';
 import { colors as c, type as t } from '../design/tokens';
 
@@ -52,7 +52,7 @@ export default function AuthGate({ auth, children }: { auth: NativeAuth; childre
   if (identity === undefined) return <View style={s.center}><LoadingTask /><Text style={s.body}>Restoring your saved sign-in…</Text></View>;
   if (identity) return <React.Fragment key={identity}>{children(identity, accountEmail)}</React.Fragment>;
   return <KeyboardAvoidingView style={s.center} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <View style={s.form}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",alignItems:"center"}}><View style={s.form}>
       <Image source={require('../../assets/brand/wordmark.png')} accessibilityLabel="BinderCopy" style={{ width: 240, height: 58, alignSelf: 'center' }} resizeMode="contain" />
       <Text style={s.title}>{sentTo ? 'Check your email' : 'Sign in'}</Text>
       {sentTo ? <><Text style={s.body}>{sentTo}</Text><TextInput accessibilityLabel="Email code" placeholder="Email code" placeholderTextColor={c.muted} value={code} onChangeText={setCode} textContentType="oneTimeCode" keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} style={s.input} onSubmitEditing={() => run(() => auth.verifyCode(sentTo, code.trim()))} /></> : <TextInput accessibilityLabel="Email address" placeholder="Email address" placeholderTextColor={c.muted} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" keyboardType="email-address" editable={!busy} style={s.input} onSubmitEditing={submit} />}
@@ -62,7 +62,7 @@ export default function AuthGate({ auth, children }: { auth: NativeAuth; childre
       <Pressable accessibilityRole="button" disabled={busy} onPress={submit} style={[s.button, busy && { opacity: 0.5 }]}><Text style={s.label}>{busy ? 'Please wait…' : passwordMode || sentTo ? 'Sign in' : 'Send code'}</Text></Pressable>
       {!sentTo && <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setPasswordMode(!passwordMode); setPassword(''); setCode(''); setError(''); }} style={s.secondary}><Text style={s.body}>{passwordMode ? 'Forgot password? Use email code' : 'Use password'}</Text></Pressable>}
       {!!sentTo && <View style={s.row}><Pressable accessibilityRole="button" disabled={busy} onPress={() => { setSentTo(''); setError(''); setCode(''); }} style={s.secondary}><Text style={s.body}>Change email</Text></Pressable><Pressable accessibilityRole="button" disabled={busy || now < retryAt} onPress={send} style={s.secondary}><Text style={s.body}>{now < retryAt ? `Resend in ${Math.ceil((retryAt-now)/1000)}s` : "Resend code"}</Text></Pressable></View>}
-    </View>
+    </View></ScrollView>
   </KeyboardAvoidingView>;
 }
 const s = StyleSheet.create({ center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.background }, form: { width: '100%', maxWidth: 380, gap: 20 }, title: { ...t.title, color: c.text }, body: { ...t.body, color: c.secondary }, input: { ...t.body, color: c.text, minHeight: 48, borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 14 }, button: { minHeight: 48, backgroundColor: c.accent, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }, label: { ...t.label, color: c.onAccent }, error: { ...t.body, color: c.danger }, row: { flexDirection: 'row', justifyContent: 'space-between' }, secondary: { paddingVertical: 12 } });

@@ -155,14 +155,14 @@ export default function SearchControls({
           onChangeText={onQuery}
           style={[s.input, { flex: 1, borderWidth: 0, paddingHorizontal: 0 }]}
         />
-        <Pressable
+        {onSearch && <Pressable
           accessibilityRole="button"
           accessibilityLabel="Search"
           onPress={() => {Keyboard.dismiss();onSearch?.();}}
           style={{ padding: 10 }}
         >
           <Icon name="submit" color={c.accent} />
-        </Pressable>
+        </Pressable>}
       </View>
       <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
         {chip("Interpret theme", interpret, "star", busy || !query.trim())}

@@ -11,7 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import type { ApiClient } from "../../api/client";
+import type { ApiClient, SavedPage } from "../../api/client";
 import type { Page } from "../../shared/contracts";
 import Icon from "../../components/Icon";
 import PageThumbnail from "./PageThumbnail";
@@ -41,8 +41,8 @@ export default function PagesLibrary({
         ? 3
         : 2;
   const [gridWidth, setGridWidth] = useState(width - 32);
-  const [pages, setPages] = useState<Page[]>([]);
-  const [selected, setSelected] = useState<Page | null>(null);
+  const [pages, setPages] = useState<SavedPage[]>([]);
+  const [selected, setSelected] = useState<SavedPage | null>(null);
   const [name, setName] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"default" | "name" | "cards">("default");
@@ -159,7 +159,7 @@ export default function PagesLibrary({
       onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
     >
       <TextInput accessibilityLabel="Search saved pages" placeholder="Search saved pages" placeholderTextColor={c.muted} value={search} onChangeText={setSearch} style={s.input} />
-      <View style={[s.row, {flexWrap: "wrap"}]}>{(["default", "name", "cards"] as const).map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{checked: sort === value}} onPress={() => setSort(value)} style={s.button}><Text style={s.label}>{sort === value ? "✓ " : ""}{value === "default" ? "Saved order" : value === "name" ? "Name" : "Card count"}</Text></Pressable>)}</View>
+      <View style={[s.row, {flexWrap: "wrap"}]}>{(["default", "name", "cards"] as const).map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{checked: sort === value}} onPress={() => setSort(value)} style={s.button}><Text style={s.label}>{sort === value ? "✓ " : ""}{value === "default" ? "Recently saved" : value === "name" ? "Name" : "Card count"}</Text></Pressable>)}</View>
       {session.error && <Text style={s.body}>Your current page has unsaved changes. Saved pages are still available; return to Build to retry saving or save a copy.</Text>}
       {status}
       {!!error && !selected && button("Reload pages", () => run(load))}
@@ -199,8 +199,9 @@ export default function PagesLibrary({
                 </Text>
                 <Text style={{ ...t.caption, color: c.secondary }}>
                   {page.size} × {page.size} ·{" "}
-                  {page.slots.filter((slot) => slot.cardId).length} cards · {page.id.slice(-6)}
+                  {page.slots.filter((slot) => slot.cardId).length} cards
                 </Text>
+                {!!page.updatedAt && Number.isFinite(Date.parse(page.updatedAt)) && <Text style={{...t.caption,color:c.secondary}}>Saved {new Date(page.updatedAt).toLocaleString()}</Text>}
               </View>
             </Pressable>
             <Pressable

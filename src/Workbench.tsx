@@ -744,7 +744,7 @@ export default function Workbench({
             icon: "favorite" as IconName,
             action: () => {
               setSourceOptions(false);
-                        setPicker("favorite");
+              setPicker("favorite");
             },
           },
           {
@@ -753,7 +753,7 @@ export default function Workbench({
             icon: "droplet" as IconName,
             action: () => {
               setSourceOptions(false);
-                        setPicker("surround");
+              setPicker("surround");
             },
           },
           {
@@ -976,7 +976,7 @@ export default function Workbench({
             if (selectedSlot.cardId) startReplacement();
             else {
               setReplacement(null);
-                        setPicker("manual");
+              setPicker("manual");
             }
           },
           selectedSlot.locked,
@@ -1164,7 +1164,7 @@ export default function Workbench({
   return (
     <View style={s.root}>
       <View
-        style={[s.header, desktop && { height: 64, paddingHorizontal: 24 }]}
+        style={[s.header, desktop && { minHeight: 64, paddingHorizontal: 24 }]}
       >
         <Image
           accessibilityLabel="BinderCopy"
@@ -1624,7 +1624,7 @@ export default function Workbench({
                 {picker === "favorite"
                   ? "Pick a favorite card"
                   : picker === "surround"
-                    ? "Choose a card’s art (bg surround)"
+                    ? "Choose a card for the surround"
                     : replacement
                       ? `Replace slot ${replacement.target + 1}`
                       : `Fill slot ${selected + 1}`}
@@ -1986,7 +1986,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.background },
   header: {
     paddingHorizontal: 16,
-    height: 52,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

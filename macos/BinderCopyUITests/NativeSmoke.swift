@@ -19,6 +19,8 @@ final class NativeSmoke: XCTestCase {
     card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).click()
     XCTAssertTrue(app.buttons["Generate surround"].waitForExistence(timeout: 15), app.debugDescription)
     XCTAssertFalse(app.buttons["Keep this page"].exists)
+    let canGenerate = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: app.buttons["Generate surround"])
+    wait(for: [canGenerate], timeout: 15)
     app.buttons["Generate surround"].click()
     capture("Surround after explicit generation", in: app)
     app.buttons["Close"].click()

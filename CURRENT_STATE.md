@@ -16,7 +16,7 @@ No new native build or TestFlight availability has been established. Physical-de
 Complete native simulator/Mac interaction runs and screenshot review. Resolve any failures, then archive signed packages, verify them, upload and confirm internal TestFlight availability.
 
 ## Verification
-Previous source test counts: iPhone 37, Mac 38. Clean npm ci, typecheck, all tests (37 iPhone / 38 Mac), documentation and client-boundary checks passed after the dependency refresh. Synthetic print geometry excludes the center image from exported streams. No paid generation or live user content is used in tests.
+Source tests now pass: iPhone 40, Mac 41. Clean npm ci, typecheck, all tests (37 iPhone / 38 Mac), documentation and client-boundary checks passed after the dependency refresh. Synthetic print geometry excludes the center image from exported streams. No paid generation or live user content is used in tests.
 
 ## Last checkpoint
-December 6 implementation checkpoint. Native validation and release are still pending.
+December 6 implementation checkpoint. First native iPhone surround run exposed a disabled-start race: the view mounted while card selection was still settling and never retried its initial recovery check. The effect now waits for that operation to finish. iPhone native controls and photo/share suites passed; parity capture was blocked by a test YAML escape, now fixed. Mac native compilation passed. The next combined UX suite validates all controls plus surround recovery and export on the corrected source.

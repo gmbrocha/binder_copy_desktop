@@ -15,6 +15,7 @@ export default function usePageOverlays(api: ApiClient, page: OverlayPage) {
   const [result, setResult] = useState<{ key: string; value: PageOverlays }>();
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
+  const [attempt,setAttempt] = useState(0);
   useEffect(() => {
     if (!image) { rendered(); return; }
     let active = true;
@@ -33,10 +34,10 @@ export default function usePageOverlays(api: ApiClient, page: OverlayPage) {
       if (active) { setResult({ key, value }); rendered(); }
     }).catch(() => { if (active) { setFailed(key); rendered(); } });
     return () => { active = false; };
-  }, [api, key, image]);
+  }, [api, key, image, attempt]);
   const ready = image && result?.key === key && failed !== key;
   const visible = ready && loaded === key;
-  return { key, ready, visible, failed: failed === key,
+  return { key, ready, visible, retry:()=>{cache.current.entries.delete(key);setFailed(undefined);setLoaded(undefined);setAttempt(n=>n+1);}, failed: failed === key,
     overlays: visible ? result!.value : solidOverlays(page),
     onLoad: () => setLoaded(key), onError: () => setFailed(key) };
 }
